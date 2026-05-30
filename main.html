@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Feridas da Alma</title>
+<style>
+:root{--bg:#0d0508;--bg2:#180a0e;--bg3:#221018;--rose:#c0392b;--rose2:#e74c3c;--gold:#d4a55a;--text:#f5e6d3;--muted:#c9a882;--dim:#886655;--card:#1e0c10}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'Georgia',Georgia,serif;overflow-x:hidden}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+
+/* CANVAS BG */
+#bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.7}
+
+/* INTRO */
+#intro{align-items:center;justify-content:center;padding:40px 24px;position:relative;z-index:1;text-align:center}
+.intro-inner{max-width:520px;width:100%}
+.soul-symbol{width:140px;height:70px;margin:0 auto 28px;position:relative}
+.soul-symbol canvas{width:100%;height:100%}
+.intro h1{font-size:clamp(24px,5vw,38px);font-weight:700;color:var(--text);margin-bottom:10px;line-height:1.25;text-shadow:0 0 30px rgba(192,57,43,.4)}
+.intro-sub{font-size:15px;color:var(--muted);margin-bottom:14px;font-style:italic}
+.ages-badge{display:inline-block;background:rgba(61,26,10,.7);border:1px solid #8b3a1a;border-radius:20px;padding:6px 18px;font-size:13px;color:#e8a87c;margin-bottom:26px}
+.intro-desc{font-size:15px;color:var(--muted);line-height:1.9;margin-bottom:14px}
+.intro-quote{border-left:2px solid var(--rose);padding:10px 16px;font-style:italic;font-size:14px;color:var(--gold);margin:18px 0 28px;text-align:left;background:rgba(192,57,43,.07);border-radius:0 8px 8px 0}
+.btn-start{background:linear-gradient(135deg,#8b1a1a,var(--rose2));color:#fff;border:none;padding:16px 48px;font-size:16px;font-family:Georgia,serif;border-radius:50px;cursor:pointer;letter-spacing:1px;transition:transform .25s,box-shadow .25s;box-shadow:0 4px 24px rgba(192,57,43,.45)}
+.btn-start:hover{transform:translateY(-3px);box-shadow:0 8px 36px rgba(192,57,43,.65)}
+.warning{font-size:12px;color:var(--dim);margin-top:20px;line-height:1.7;max-width:400px;margin-left:auto;margin-right:auto}
+
+/* QUIZ */
+#quiz{background:transparent;flex-direction:column;position:relative;z-index:1}
+.quiz-header{background:rgba(18,6,8,.85);backdrop-filter:blur(8px);padding:14px 24px;display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(139,58,26,.35);position:sticky;top:0;z-index:10}
+.progress-bar{flex:1;height:5px;background:rgba(45,16,16,.8);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#8b1a1a,var(--rose2),var(--gold));border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.prog-label{font-size:12px;color:var(--dim);white-space:nowrap;min-width:50px;text-align:right}
+.q-wrap{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 20px 50px;max-width:680px;margin:0 auto;width:100%}
+.q-visual{width:100%;max-width:420px;height:200px;border-radius:18px;margin-bottom:22px;overflow:hidden;position:relative;flex-shrink:0}
+.q-visual canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+.q-num-label{font-size:11px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;align-self:flex-start}
+.q-text{font-size:clamp(16px,3vw,20px);color:var(--text);text-align:center;line-height:1.75;margin-bottom:10px}
+.q-wisdom{font-size:13px;color:var(--gold);font-style:italic;text-align:center;margin-bottom:26px;opacity:.85;min-height:20px}
+.opts{display:flex;flex-direction:column;gap:11px;width:100%}
+.opt{background:rgba(26,8,8,.7);border:1.5px solid rgba(61,26,10,.8);border-radius:13px;padding:14px 18px;font-size:14px;color:var(--muted);cursor:pointer;transition:all .22s;font-family:Georgia,serif;text-align:left;line-height:1.55;position:relative;backdrop-filter:blur(4px)}
+.opt:hover{border-color:var(--rose);background:rgba(45,16,16,.85);color:var(--text);transform:translateX(5px)}
+.opt.selected{border-color:var(--rose2);background:rgba(45,16,16,.9);color:var(--text);box-shadow:0 0 20px rgba(192,57,43,.25)}
+.opt.selected::before{content:'✓';position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--rose2);font-size:16px}
+.btn-next{margin-top:26px;background:linear-gradient(135deg,#8b1a1a,var(--rose2));color:#fff;border:none;padding:14px 38px;font-size:15px;font-family:Georgia,serif;border-radius:50px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .35s,transform .25s,box-shadow .25s;box-shadow:0 4px 18px rgba(192,57,43,.35)}
+.btn-next.vis{opacity:1;pointer-events:all}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 7px 28px rgba(192,57,43,.55)}
+.change-hint{font-size:12px;color:var(--dim);margin-top:12px;font-style:italic;opacity:0;transition:opacity .4s}
+.change-hint.vis{opacity:1}
+
+/* TRANSITION */
+#transition{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .5s}
+#transition.show{opacity:1;pointer-events:all}
+.trans-inner{text-align:center}
+.trans-inner canvas{width:160px;height:80px}
+.trans-text{font-size:15px;color:var(--gold);font-style:italic;margin-top:16px}
+
+/* RESULT */
+#result{align-items:center;justify-content:center;padding:36px 18px 60px;position:relative;z-index:1}
+.res-card{background:linear-gradient(160deg,rgba(20,8,10,.97),rgba(35,14,18,.97) 60%,rgba(42,18,8,.97));border:1px solid rgba(139,58,26,.5);border-radius:22px;max-width:580px;width:100%;padding:38px 28px;box-shadow:0 10px 70px rgba(0,0,0,.7)}
+.res-icon-wrap{width:100px;height:50px;margin:0 auto 18px}
+.res-icon-wrap canvas{width:100%;height:100%}
+.res-label{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin-bottom:8px;text-align:center}
+.res-title{font-size:clamp(26px,5vw,36px);font-weight:700;color:var(--text);text-align:center;margin-bottom:6px;text-shadow:0 0 30px rgba(192,57,43,.35)}
+.res-sub{font-size:16px;color:var(--rose2);font-style:italic;text-align:center;margin-bottom:18px}
+.res-div{width:70px;height:1.5px;background:linear-gradient(90deg,transparent,var(--rose),transparent);margin:0 auto 20px}
+.res-desc{font-size:15px;color:var(--muted);line-height:1.95;margin-bottom:22px}
+.res-poem{border-left:2px solid var(--gold);padding:12px 18px;font-style:italic;font-size:14px;color:var(--gold);margin:0 0 22px;background:rgba(212,165,90,.06);border-radius:0 8px 8px 0;line-height:1.8}
+.res-signs{background:rgba(10,5,5,.6);border:1px solid rgba(45,16,16,.8);border-radius:12px;padding:18px 20px;margin-bottom:22px}
+.res-signs h4{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:14px}
+.sign-row{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--muted);margin-bottom:9px;line-height:1.55}
+.sign-dot{width:5px;height:5px;border-radius:50%;background:var(--rose2);flex-shrink:0;margin-top:7px}
+.modus{background:linear-gradient(135deg,rgba(20,10,5,.8),rgba(30,14,8,.8));border:1px solid rgba(139,58,26,.4);border-radius:12px;padding:20px 22px;margin-bottom:22px}
+.modus h4{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--rose2);margin-bottom:14px}
+.modus-step{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start}
+.modus-num{width:24px;height:24px;border-radius:50%;background:rgba(192,57,43,.25);border:1px solid var(--rose);color:var(--rose2);font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.modus-text{font-size:14px;color:var(--muted);line-height:1.6}
+.res-msg{background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.2);border-radius:12px;padding:18px 20px;font-size:14px;color:#e8a87c;line-height:1.85;font-style:italic;margin-bottom:26px;text-align:center}
+.btn-retry{background:transparent;border:1.5px solid rgba(139,58,26,.7);color:var(--muted);padding:12px 34px;font-size:14px;font-family:Georgia,serif;border-radius:50px;cursor:pointer;transition:all .25s;width:100%}
+.btn-retry:hover{background:rgba(45,16,16,.7);color:var(--text);border-color:var(--rose)}
+.disclaimer{font-size:12px;color:rgba(100,60,40,.9);margin-top:18px;line-height:1.7;text-align:center}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div id="transition"><div class="trans-inner"><canvas id="transCanvas" width="320" height="160"></canvas><div class="trans-text" id="transText"></div></div></div>
+
+<!-- INTRO -->
+<div id="intro" class="screen active">
+<div class="intro-inner">
+  <div class="soul-symbol"><canvas id="introInfinity" width="280" height="140"></canvas></div>
+  <h1>Feridas da Alma</h1>
+  <p class="intro-sub">Um espelho honesto para quem tem coragem de olhar</p>
+  <span class="ages-badge">🕯️ Para quem tem entre 15 e 50 anos</span>
+  <p class="intro-desc">Dentro de nós existem marcas que carregamos silenciosamente. Este quiz foi criado com cuidado e profundidade — baseado em décadas de psicologia e nas vozes de quem já percorreu esse caminho antes de você.</p>
+  <div class="intro-quote">"A ferida é o lugar por onde a luz entra em você." — Rumi</div>
+  <button class="btn-start" onclick="startQuiz()">Quero me conhecer ➝</button>
+  <p class="warning">⚠️ Este quiz é reflexivo, não substitui um TIRO BEM DADO NA SUA CARA ! Se estiver em sofrimento, busque apoio profissional. CVV: 188 (24h).</p>
+</div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+  <div class="quiz-header">
+    <div class="progress-bar"><div class="progress-fill" id="pgFill"></div></div>
+    <div class="prog-label" id="pgText">1/16</div>
+  </div>
+  <div class="q-wrap">
+    <div class="q-visual"><canvas id="qCanvas" width="420" height="200"></canvas></div>
+    <div class="q-num-label" id="qNum">Pergunta 1 de 16</div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-wisdom" id="qWisdom"></div>
+    <div class="opts" id="opts"></div>
+    <div class="change-hint" id="changeHint">Toque em outra resposta para mudar antes de prosseguir</div>
+    <button class="btn-next" id="btnNext" onclick="next()">Prosseguir ➝</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="screen">
+  <div class="res-card" id="resCard"></div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const Qs=[
+{e:"🌑",col:"#1a0808",anim:"void",
+ txt:"Quando alguém que você ama se afasta sem dar explicações, qual pensamento domina?",
+ wis:'"O abandono alheio nunca define o seu valor."',
+ opts:[
+  {t:"Certamente eu fiz algo errado. Sempre estrago tudo.",w:{R:3,A:1,H:1,T:0,I:0}},
+  {t:"Sabia que ia acontecer. As pessoas sempre vão embora.",w:{R:0,A:3,H:0,T:1,I:0}},
+  {t:"Sinto vergonha — como se eu não valesse a presença de ninguém.",w:{R:1,A:0,H:3,T:0,I:0}},
+  {t:"Fico com raiva. Por que não são honestos?",w:{R:0,A:1,H:0,T:3,I:1}}
+ ]},
+{e:"🪞",col:"#080a1a",anim:"mirror",
+ txt:"Ao se olhar no espelho, qual é a sua reação mais honesta?",
+ wis:'"Ver-se com clareza já é um ato de coragem."',
+ opts:[
+  {t:"Sempre existe algo que precisaria mudar ou esconder.",w:{R:1,A:0,H:3,T:0,I:0}},
+  {t:"Me pergunto o que os outros realmente enxergam.",w:{R:2,A:0,H:1,T:0,I:2}},
+  {t:"Vejo alguém carregando um cansaço antigo.",w:{R:0,A:2,H:1,T:0,I:2}},
+  {t:"Vejo alguém que foi traído mas resistiu.",w:{R:0,A:0,H:0,T:3,I:1}}
+ ]},
+{e:"🌊",col:"#00101a",anim:"wave",
+ txt:"Em momentos de necessidade, quando você precisa pedir ajuda, o que acontece internamente?",
+ wis:'"Pedir socorro é a forma mais antiga de sobreviver."',
+ opts:[
+  {t:"Sinto que sou um fardo para os outros.",w:{R:2,A:1,H:2,T:0,I:0}},
+  {t:"Tenho medo de que me deixem após me ver fraco.",w:{R:0,A:3,H:0,T:1,I:0}},
+  {t:"Desconfio se a pessoa vai realmente aparecer.",w:{R:0,A:1,H:0,T:3,I:1}},
+  {t:"Me paraliso, não me sinto digno de atenção.",w:{R:2,A:0,H:2,T:0,I:1}}
+ ]},
+{e:"🔥",col:"#1a0800",anim:"fire",
+ txt:"Em relacionamentos íntimos — amizades ou amor — o que te assusta com mais intensidade?",
+ wis:'"Todo amor verdadeiro começa com o risco de perder."',
+ opts:[
+  {t:"Ser rejeitado depois que me conhecerem de verdade.",w:{R:3,A:0,H:0,T:0,I:1}},
+  {t:"Ser abandonado no momento em que mais precisar.",w:{R:0,A:3,H:0,T:0,I:0}},
+  {t:"Ser humilhado ou exposto diante de alguém.",w:{R:0,A:0,H:3,T:0,I:0}},
+  {t:"Ser enganado ou traído por quem confiei.",w:{R:0,A:0,H:0,T:3,I:0}}
+ ]},
+{e:"🌿",col:"#071508",anim:"leaf",
+ txt:"Como você recebe um elogio sincero de alguém próximo?",
+ wis:'"Receber amor também é uma habilidade que se aprende."',
+ opts:[
+  {t:"Fico desconfiado — deve haver algo por trás disso.",w:{R:0,A:0,H:0,T:3,I:1}},
+  {t:"Sinto que estão enganados; não mereço.",w:{R:2,A:0,H:2,T:0,I:0}},
+  {t:"Fico feliz por um instante, mas logo some.",w:{R:1,A:2,H:0,T:0,I:2}},
+  {t:"Aceito com naturalidade — sei o que tenho.",w:{R:0,A:0,H:0,T:0,I:0}}
+ ]},
+{e:"🍂",col:"#150d00",anim:"leaf2",
+ txt:"Qual dessas frases ressoa mais com a sua voz interna?",
+ wis:'"O que a mente repete, o coração acredita. E também pode desaprender."',
+ opts:[
+  {t:'"Não sou suficiente. Nunca serei."',w:{R:3,A:1,H:1,T:0,I:0}},
+  {t:'"As pessoas sempre acabam me deixando."',w:{R:0,A:3,H:0,T:0,I:1}},
+  {t:'"Tenho vergonha de quem sou por dentro."',w:{R:0,A:0,H:3,T:0,I:0}},
+  {t:'"Não consigo confiar — nem em mim mesmo."',w:{R:1,A:0,H:0,T:2,I:2}}
+ ]},
+{e:"⚖️",col:"#100f00",anim:"balance",
+ txt:"Quando você passa por uma situação injusta, qual é a sua resposta mais comum?",
+ wis:'"A injustiça grita dentro de quem aprendeu a se calar."',
+ opts:[
+  {t:"Guardo tudo por dentro e finjo que está bem.",w:{R:0,A:0,H:2,T:0,I:3}},
+  {t:"Penso: claro que aconteceu comigo. É sempre assim.",w:{R:0,A:1,H:0,T:0,I:3}},
+  {t:"Sinto raiva, mas me paraliso sem conseguir agir.",w:{R:0,A:0,H:1,T:1,I:3}},
+  {t:"Choro a sós, sentindo que ninguém entenderia.",w:{R:1,A:2,H:1,T:0,I:2}}
+ ]},
+{e:"🌸",col:"#15000f",anim:"petals",
+ txt:"O que você mais desejaria ouvir de alguém que genuinamente te ama?",
+ wis:'"Aquilo que mais desejamos ouvir revela o que mais precisamos curar."',
+ opts:[
+  {t:'"Você é exatamente como precisa ser. Eu te aceito assim."',w:{R:3,A:1,H:0,T:0,I:0}},
+  {t:'"Estarei aqui. Não vou embora. Pode contar comigo."',w:{R:0,A:3,H:0,T:0,I:0}},
+  {t:'"Você tem valor. Não precisa se envergonhar de nada."',w:{R:1,A:0,H:3,T:0,I:0}},
+  {t:'"Sou real, sou verdadeiro. Pode confiar em mim."',w:{R:0,A:0,H:0,T:3,I:1}}
+ ]},
+{e:"🌙",col:"#060318",anim:"moon",
+ txt:"À noite, quando tudo está quieto e você fica sozinho com seus pensamentos, o que mais aparece?",
+ wis:'"O silêncio não mente. Ele apenas aguarda ser escutado."',
+ opts:[
+  {t:"Revivo memórias em que me senti inferior ou errado.",w:{R:2,A:0,H:2,T:0,I:1}},
+  {t:"Sinto um vazio, como se algo importante tivesse partido.",w:{R:1,A:3,H:0,T:0,I:1}},
+  {t:"Replico conversas procurando sinais de que me enganaram.",w:{R:0,A:0,H:0,T:3,I:2}},
+  {t:"Sinto uma raiva sorda que não sabe para onde ir.",w:{R:0,A:0,H:1,T:1,I:3}}
+ ]},
+{e:"🕊️",col:"#0d0d18",anim:"dove",
+ txt:"Quando pensa na sua infância, qual sensação surge primeiro?",
+ wis:'"A criança que fomos continua morando em algum quarto de nós."',
+ opts:[
+  {t:"Solidão — me sentia diferente, estranho, de fora.",w:{R:3,A:1,H:0,T:0,I:0}},
+  {t:"Medo constante de perder quem eu amava.",w:{R:0,A:3,H:0,T:0,I:0}},
+  {t:"Vergonha — de mim, da minha família, do meu jeito.",w:{R:0,A:0,H:3,T:0,I:0}},
+  {t:"Traição — promessas quebradas que deixaram cicatriz.",w:{R:0,A:0,H:0,T:3,I:1}}
+ ]},
+{e:"💧",col:"#001520",anim:"drop",
+ txt:"Como você se comporta quando percebe que vai se apegar a alguém?",
+ wis:'"Amar é sempre o ato mais corajoso e mais assustador ao mesmo tempo."',
+ opts:[
+  {t:"Me afasto primeiro para não ser rejeitado depois.",w:{R:3,A:0,H:0,T:1,I:0}},
+  {t:"Me apego rápido demais com medo de perder.",w:{R:0,A:3,H:0,T:0,I:0}},
+  {t:"Fico com vergonha de demonstrar o que sinto.",w:{R:0,A:0,H:3,T:0,I:0}},
+  {t:"Observo muito antes de confiar — e às vezes nunca confio.",w:{R:0,A:0,H:0,T:3,I:1}}
+ ]},
+{e:"⚡",col:"#1a1500",anim:"spark",
+ txt:"Quando você erra algo — no trabalho, num relacionamento — como você reage consigo mesmo?",
+ wis:'"A autocrítica impiedosa é a forma mais antiga de autopunição."',
+ opts:[
+  {t:"Me destruo por dentro. Sou duro comigo de um jeito que não seria com ninguém.",w:{R:1,A:0,H:3,T:0,I:2}},
+  {t:"Penso que confirmei o que sempre suspeitei: não sirvo.",w:{R:3,A:0,H:1,T:0,I:0}},
+  {t:"Fico esperando que todos percebam e me abandonem por isso.",w:{R:1,A:3,H:0,T:0,I:0}},
+  {t:"Sinto que o mundo é injusto — me esforcei e mesmo assim errei.",w:{R:0,A:0,H:0,T:0,I:3}}
+ ]},
+{e:"🌺",col:"#18050e",anim:"bloom",
+ txt:"Você já sacrificou algo importante em si mesmo para manter um relacionamento?",
+ wis:'"Aquilo que você tolera, você ensina. Aquilo que aceita de si, você permite."',
+ opts:[
+  {t:"Sim — fingi ser quem não sou para não ser rejeitado.",w:{R:3,A:0,H:1,T:0,I:0}},
+  {t:"Sim — me anulei por medo de que fossem embora.",w:{R:0,A:3,H:0,T:0,I:0}},
+  {t:"Sim — me humilhei para me sentir aceito.",w:{R:0,A:0,H:3,T:0,I:0}},
+  {t:"Sim — fui leal mesmo quando me enganavam.",w:{R:0,A:0,H:0,T:3,I:1}}
+ ]},
+{e:"🪐",col:"#030818",anim:"orbit",
+ txt:"Como você descreveria sua relação com o futuro?",
+ wis:'"O futuro não é promessa — mas pode ser escolha."',
+ opts:[
+  {t:"Tenho medo de que as pessoas que amo não estejam lá.",w:{R:0,A:3,H:0,T:0,I:1}},
+  {t:"Não consigo me imaginar sendo feliz de verdade.",w:{R:2,A:0,H:2,T:0,I:1}},
+  {t:"Fico desconfiado de qualquer coisa boa que aparece.",w:{R:0,A:0,H:0,T:3,I:1}},
+  {t:"Sinto que o mundo não tem espaço pra mim como sou.",w:{R:3,A:0,H:1,T:0,I:0}}
+ ]},
+{e:"🕯️",col:"#1a0f00",anim:"candle",
+ txt:"Qual é a sua forma mais comum de se proteger emocionalmente?",
+ wis:'"A armadura que nos protege também nos isola."',
+ opts:[
+  {t:"Me escondo, não mostro quem sou de verdade.",w:{R:3,A:0,H:1,T:0,I:0}},
+  {t:"Me aferro às pessoas com medo que sumam.",w:{R:0,A:3,H:0,T:0,I:0}},
+  {t:"Me diminuo antes que alguém me diminua.",w:{R:0,A:0,H:3,T:0,I:0}},
+  {t:"Não confio — mantenho distância emocional sempre.",w:{R:0,A:0,H:0,T:3,I:1}}
+ ]},
+{e:"💫",col:"#100818",anim:"stars",
+ txt:"Se você pudesse mudar uma única coisa na sua relação consigo mesmo, o que seria?",
+ wis:'"A pergunta que você não ousa fazer já contém metade da resposta."',
+ opts:[
+  {t:"Acreditar que sou suficiente — sem precisar provar.",w:{R:3,A:0,H:1,T:0,I:0}},
+  {t:"Deixar de ter medo de ficar só.",w:{R:0,A:3,H:0,T:0,I:0}},
+  {t:"Parar de sentir vergonha de quem eu sou.",w:{R:0,A:0,H:3,T:0,I:0}},
+  {t:"Aprender a confiar — em mim e nos outros.",w:{R:0,A:0,H:0,T:2,I:2}}
+ ]}
+];
+
+const wounds={
+ R:{e:"🌑",title:"Rejeição",sub:'"Não sou suficiente para ser amado"',
+  desc:"Você carrega uma das feridas mais silenciosas: a crença de que precisa se transformar, se diminuir ou se esconder para merecer amor. Em algum ponto da sua história, aprendeu que sua essência real não era bem-vinda — e essa lição ficou. Hoje ela se manifesta como autocrítica, perfeccionismo ou a sensação constante de que ninguém ficaria se soubesse quem você é de verdade.",
+  poem:"O sol não pede desculpas por existir.\nA rosa não diminui seus espinhos para ser amada.\nVocê também tem o direito de ser inteiro\nsem pagar com partes de si mesmo.",
+  signs:["Autocrítica severa e constante","Busca excessiva de aprovação","Dificuldade de se mostrar vulnerável","Sabota relações antes de ser rejeitado","Compara-se obsessivamente com os outros"],
+  modus:[
+   {n:1,t:"Nomeie a voz crítica",d:"Cada vez que a voz interna disser 'não sou suficiente', perceba-a como um personagem — não como verdade. Dê um nome a ela. A distância cria liberdade."},
+   {n:2,t:"Crie evidências reais",d:"Anote 3 situações por semana em que você foi amado, valorizado ou presente — sem precisar mudar nada. Reprograme o banco de dados interno."},
+   {n:3,t:"Mostre-se aos poucos",d:"Escolha uma pessoa segura e revele algo verdadeiro sobre você que normalmente esconderia. Cada vez que o mundo não desmorona, a ferida cicatriza um pouco."},
+   {n:4,t:"Terapia focada em apego",d:"Abordagens como EMDR, Terapia do Esquema ou IFS são especialmente eficazes para a ferida de rejeição. Procure um profissional alinhado."}
+  ],
+  msg:"Você merece amor que não exija que você seja outro. A sua essência — com tudo que é, com tudo que carrega — já é suficiente."
+ },
+ A:{e:"🌧️",title:"Abandono",sub:'"As pessoas sempre acabam indo embora"',
+  desc:"Seu maior medo habita nos despedidas. Alguém importante partiu — fisicamente ou emocionalmente — e deixou uma marca que moldou a forma como você ama e como teme. Hoje isso pode aparecer como apego intenso, ou paradoxalmente como isolamento: é mais seguro ficar sozinho do que arriscar perder novamente.",
+  poem:"O rio não deixa de correr\npor medo de encontrar o mar.\nVocê também pode fluir\ncom as pessoas sem se dissolver nelas.",
+  signs:["Apego ansioso em relacionamentos","Medo intenso de despedidas e rupturas","Oscila entre agarrar e se afastar","Ansiedade quando alguém demora a responder","Dificuldade de estar consigo mesmo"],
+  modus:[
+   {n:1,t:"Construa âncoras internas",d:"Crie rituais que te lembrem que você está inteiro mesmo sozinho: uma música, um chá, uma caminhada. Seu 'lar' interno precisa existir independente de quem está por perto."},
+   {n:2,t:"Pratique separações pequenas",d:"Passe tempo de qualidade sozinho intencionalmente. Cada vez que você está bem consigo mesmo, informa ao sistema nervoso: o abandono não é o fim."},
+   {n:3,t:"Comunique ao invés de testar",d:"Ao invés de testar pessoas para ver se ficam, pratique dizer diretamente: 'Preciso de reassurance'. Vulnerabilidade real cura mais do que estratégias indiretas."},
+   {n:4,t:"Terapia de apego",d:"A Terapia Focada na Emoção (EFT) e a Terapia do Apego são especialmente transformadoras para a ferida de abandono."}
+  ],
+  msg:"O abandono que você viveu disse algo sobre quem te deixou — não sobre quem você é. Você pode aprender a ser o lar que sempre buscou."
+ },
+ H:{e:"🪞",title:"Humilhação",sub:'"Tenho vergonha de quem sou"',
+  desc:"Você internalizou uma imagem profundamente negativa de si mesmo. Em algum momento foi diminuído, ridicularizado ou exposto de uma forma que deixou cicatriz — e possivelmente por alguém que deveria te proteger. Hoje aquela voz externa se tornou interna, te criticando antes que o mundo possa fazê-lo.",
+  poem:"A semente não tem vergonha\nde ser escura antes de florescer.\nO que você chama de falha\né apenas a parte ainda crescendo.",
+  signs:["Vergonha do próprio corpo, voz ou jeito","Autocrítica devastadora","Dificuldade de aparecer, se expor ou brilhar","Evita situações onde pode ser visto","Ri de si mesmo antes que outros riam"],
+  modus:[
+   {n:1,t:"Separe vergonha de culpa",d:"Culpa diz: 'fiz algo errado'. Vergonha diz: 'sou algo errado'. Identificar qual dos dois está falando é o primeiro passo para não se punir pelo que não foi sua responsabilidade."},
+   {n:2,t:"Prática de autocompaixão",d:"Kristin Neff desenvolveu exercícios comprovados de autocompaixão. Fale consigo como falaria com um amigo querido passando pela mesma dor. Comece por 5 minutos ao dia."},
+   {n:3,t:"Exiba-se em espaços seguros",d:"Cante, dance, fale, mostre seu trabalho — em contextos controlados onde você sente segurança. Cada ato de se mostrar sem ser destruído reconstrói a confiança no espaço."},
+   {n:4,t:"Terapia focada em vergonha",d:"Terapia Compassiva (CFT) e Terapia do Esquema têm protocolos específicos para tratar a ferida de humilhação com profundidade."}
+  ],
+  msg:"A vergonha não nasceu em você. Foi colocada lá. E tudo que foi colocado pode ser, um dia, gentilmente retirado."
+ },
+ T:{e:"⚡",title:"Traição",sub:'"Não consigo confiar em ninguém"',
+  desc:"Alguém em quem você depositou confiança te decepcionou de uma forma que deixou marca profunda. Pode ter sido uma traição explícita ou algo mais sutil — promessas nunca cumpridas, lealdade não correspondida, verdades escondidas. Hoje você vive em estado de alerta, lendo nas entrelinhas, testando pessoas, se protegendo antes que o perigo chegue.",
+  poem:"Não é fraqueza aprender a fechar a porta.\nMas há portas que, mantidas fechadas por tempo demais,\ntransformam o castelo em prisão.",
+  signs:["Hipervigilância — analisa demais o comportamento alheio","Dificuldade de confiar mesmo em pessoas próximas","Fecha-se emocionalmente como escudo","Testa pessoas para ver se são reais","Raiva reprimida que vaza de formas indiretas"],
+  modus:[
+   {n:1,t:"Distinga passado de presente",d:"O cérebro traumatizado projetará rostos antigos em pessoas novas. Quando desconfiar de alguém, pergunte: 'Esta pessoa específica me deu motivo real, ou estou usando dados antigos?'"},
+   {n:2,t:"Confiança gradual e consensual",d:"Não abra tudo de uma vez, nem feche tudo. Pratique revelar pequenas verdades e observe como a pessoa responde. Confiança se constrói em camadas."},
+   {n:3,t:"Processe a raiva",d:"A traição gera raiva legítima que precisa de expressão saudável: escrita intensa, terapia, exercício físico. Raiva não processada vira armadura permanente."},
+   {n:4,t:"Terapia focada em trauma",d:"EMDR e Somatic Experiencing são especialmente eficazes quando a traição está associada a trauma de apego ou abuso de confiança."}
+  ],
+  msg:"Sua desconfiança tem história e razão de ser. Mas existem pessoas que merecem sua confiança. A cura é aprender a distinguir — e ousar de novo."
+ },
+ I:{e:"⚖️",title:"Injustiça",sub:'"O mundo nunca foi justo comigo"',
+  desc:"Você tem um senso aguçado e doloroso de que as coisas não são como deveriam ser — e que você foi sistematicamente o lado que perdeu. Isso pode ter raízes em comparações dolorosas na infância, em situações onde sua voz foi ignorada, ou em ambientes onde as regras mudavam de acordo com quem tinha poder. Hoje isso pode aparecer como rigidez, perfeccionismo, raiva silenciosa ou uma profunda sensação de não ser visto.",
+  poem:"Nem toda luta é injustiça.\nMas toda injustiça silenciada\nvira chama por dentro.\nO que você carrega merecia ter sido dito.",
+  signs:["Exigência extrema consigo mesmo","Dificuldade de aceitar imperfeições — suas ou dos outros","Raiva crônica e mal direcionada","Sensação de que o esforço nunca é reconhecido","Rigidez moral ou necessidade de controle"],
+  modus:[
+   {n:1,t:"Nomeie a injustiça original",d:"Identifique o evento específico — ou padrão de eventos — que instalou a crença de que 'o mundo não é justo comigo'. Dar nome ao passado reduz seu poder sobre o presente."},
+   {n:2,t:"Pratique soltar o controle",d:"A ferida de injustiça frequentemente gera necessidade de controlar tudo como defesa. Um exercício diário: deixe uma coisa pequena sem resolver e observe que o mundo não desmorona."},
+   {n:3,t:"Expresse a raiva de forma saudável",d:"Escreva cartas que nunca enviará. Grite em privado. Corra. A raiva por injustiça é energia que precisa de saída — não de repressão."},
+   {n:4,t:"Terapia ACT ou Gestalt",d:"A Terapia de Aceitação e Compromisso (ACT) e a Gestalt são especialmente eficazes para trabalhar a raiva reprimida e a rigidez gerada por injustiça não processada."}
+  ],
+  msg:"Sua dor com a injustiça é válida. Você merecia ter sido tratado melhor. A cura não é aceitar o que foi errado — é deixar de carregar o peso disso sozinho."
+ }
+};
+
+const poetic=[
+ "O que dói em você ainda está vivo. Isso é sinal de que algo ali ainda quer crescer.",
+ "Carregar silêncio demais é o preço de nunca ter aprendido que sua voz importava.",
+ "A cicatriz não é a ferida. É a prova de que algo sobreviveu.",
+ "Às vezes o que chamamos de força é apenas a distância que colocamos da dor.",
+ "Quem aprendeu que não era seguro sentir, aprende a viver na superfície de si mesmo."
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let cur=0,scores={R:0,A:0,H:0,T:0,I:0},sel=null,raf={};
+
+// ─── ANIMATION ENGINE ────────────────────────────────────────────────────────
+function infinityPath(t,cx,cy,rx,ry){
+ const a=t*Math.PI*2;
+ const d=1/(1+Math.sin(a)*Math.sin(a));
+ return{x:cx+rx*Math.cos(a)*d,y:cy+ry*Math.sin(a)*Math.cos(a)*d};
+}
+
+function drawInfinity(canvas,t,col,glow){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ c.clearRect(0,0,w,h);
+ const pts=[];
+ for(let i=0;i<=200;i++){const p=infinityPath(i/200,w/2,h/2,w*.38,h*.38);pts.push(p)}
+ // trail
+ for(let i=0;i<pts.length;i++){
+  const alpha=i/pts.length*.6;
+  c.beginPath();c.arc(pts[i].x,pts[i].y,1.2,0,Math.PI*2);
+  c.fillStyle=col.replace(')',','+alpha+')').replace('rgb','rgba');c.fill();
+ }
+ // glowing dot
+ const pos=infinityPath(t,w/2,h/2,w*.38,h*.38);
+ if(glow){const g=c.createRadialGradient(pos.x,pos.y,0,pos.x,pos.y,12);g.addColorStop(0,col);g.addColorStop(1,'transparent');c.beginPath();c.arc(pos.x,pos.y,12,0,Math.PI*2);c.fillStyle=g;c.fill();}
+ c.beginPath();c.arc(pos.x,pos.y,4,0,Math.PI*2);c.fillStyle=col;c.fill();
+}
+
+function animateInfinity(canvas,col,speed){
+ let t=0,id;
+ const c=col.startsWith('#')?hexToRgb(col):col;
+ function loop(){drawInfinity(canvas,t,c,true);t=(t+speed)%1;id=requestAnimationFrame(loop);}
+ loop();return{stop:()=>cancelAnimationFrame(id)};
+}
+
+function hexToRgb(hex){
+ const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+ return`rgb(${r},${g},${b})`;
+}
+
+function drawVisualCanvas(canvas,type,bgCol,t){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ c.clearRect(0,0,w,h);
+ const bg=c.createLinearGradient(0,0,w,h);
+ bg.addColorStop(0,bgCol+'ff');bg.addColorStop(1,'#0d0508ff');
+ c.fillStyle=bg;c.fillRect(0,0,w,h);
+
+ if(type==='wave'){
+  for(let i=0;i<3;i++){
+   const amp=20+i*12,freq=.018+i*.004,phase=t*2+i*1.2;
+   const alpha=.3-i*.08;
+   c.beginPath();
+   for(let x=0;x<=w;x+=2){const y=h/2+amp*Math.sin(x*freq+phase)+i*18-20;x===0?c.moveTo(x,y):c.lineTo(x,y);}
+   c.strokeStyle=`rgba(0,140,200,${alpha})`;c.lineWidth=2+i;c.stroke();
+  }
+  // bubbles
+  for(let i=0;i<8;i++){
+   const x=(i*137+t*15)%w,y=h-((t*60+i*70)%h);
+   const r=2+i%3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+   c.fillStyle=`rgba(100,180,220,${.15+.1*Math.sin(t+i)})`;c.fill();
+  }
+ }else if(type==='fire'){
+  for(let i=0;i<40;i++){
+   const x=w/2+Math.sin(t*1.5+i*.4)*60;
+   const y=h-i*5-Math.sin(t*2+i*.3)*20;
+   const r=15-i*.3;if(r<1)continue;
+   const g=c.createRadialGradient(x,y,0,x,y,r);
+   g.addColorStop(0,`rgba(255,${80+i*3},0,.7)`);g.addColorStop(1,'transparent');
+   c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=g;c.fill();
+  }
+ }else if(type==='leaf'||type==='leaf2'){
+  const off=type==='leaf2'?1:0;
+  for(let i=0;i<12;i++){
+   const a=(t*.5+i/12)*Math.PI*2+off;
+   const r=50+20*Math.sin(t+i);
+   const x=w/2+r*Math.cos(a),y=h/2+r*Math.sin(a)*.6;
+   const s=4+2*Math.sin(t*2+i);
+   c.beginPath();c.ellipse(x,y,s,s*1.8,a+Math.PI/2,0,Math.PI*2);
+   c.fillStyle=`rgba(40,${100+i*8},40,${.4+.15*Math.sin(t+i)})`;c.fill();
+  }
+ }else if(type==='mirror'){
+  const bands=6;
+  for(let i=0;i<bands;i++){
+   const y=i*(h/bands);const alpha=.06+.04*Math.sin(t+i*.7);
+   c.fillStyle=`rgba(150,170,210,${alpha})`;c.fillRect(0,y,w,h/bands*.85);
+  }
+  const cx=w/2,cy=h/2;
+  c.beginPath();c.ellipse(cx,cy,60+10*Math.sin(t),80+8*Math.cos(t*.7),0,0,Math.PI*2);
+  c.strokeStyle=`rgba(180,180,220,.25)`;c.lineWidth=1;c.stroke();
+ }else if(type==='void'){
+  const cx=w/2,cy=h/2;
+  for(let i=5;i>0;i--){
+   c.beginPath();c.arc(cx,cy,i*30+10*Math.sin(t+i),0,Math.PI*2);
+   c.strokeStyle=`rgba(80,10,10,${.12+.05*Math.sin(t*.5+i)})`;c.lineWidth=2;c.stroke();
+  }
+  const g=c.createRadialGradient(cx,cy,0,cx,cy,50);
+  g.addColorStop(0,`rgba(120,20,20,${.3+.1*Math.sin(t)})`);g.addColorStop(1,'transparent');
+  c.beginPath();c.arc(cx,cy,50,0,Math.PI*2);c.fillStyle=g;c.fill();
+ }else if(type==='moon'){
+  const mx=w/2+30*Math.sin(t*.3),my=h/2-20+10*Math.cos(t*.3);
+  const g=c.createRadialGradient(mx,my,0,mx,my,55);
+  g.addColorStop(0,'rgba(220,210,170,.7)');g.addColorStop(.6,'rgba(180,170,120,.2)');g.addColorStop(1,'transparent');
+  c.beginPath();c.arc(mx,my,55,0,Math.PI*2);c.fillStyle=g;c.fill();
+  for(let i=0;i<20;i++){
+   const sx=Math.sin(t*.2+i*0.93)*w*.45+w/2,sy=Math.cos(t*.15+i*1.1)*h*.38+h/2;
+   const r=1+Math.random();c.beginPath();c.arc(sx,sy,r,0,Math.PI*2);
+   c.fillStyle=`rgba(255,240,180,${.4+.3*Math.sin(t+i)})`;c.fill();
+  }
+ }else if(type==='dove'){
+  const cx=w/2,cy=h/2;
+  for(let i=0;i<6;i++){
+   const a=t*.6+i*(Math.PI/3);
+   const r=40+15*Math.sin(t*1.2+i);
+   const px=cx+r*Math.cos(a),py=cy+r*Math.sin(a)*.5;
+   c.beginPath();c.ellipse(px,py,8+4*Math.sin(t+i),5,a,0,Math.PI*2);
+   c.fillStyle=`rgba(200,210,230,${.15+.1*Math.sin(t*1.5+i)})`;c.fill();
+  }
+ }else if(type==='drop'){
+  const cx=w/2,cy=h*.3+20*Math.sin(t);
+  for(let i=0;i<4;i++){
+   const r=20-i*4,yo=i*30;
+   const g=c.createRadialGradient(cx,cy+yo,0,cx,cy+yo,r);
+   g.addColorStop(0,`rgba(0,150,220,${.5-i*.1})`);g.addColorStop(1,'transparent');
+   c.beginPath();c.arc(cx,cy+yo,r,0,Math.PI*2);c.fillStyle=g;c.fill();
+  }
+  const ripR=30+25*((t*.8)%1);const ripA=(1-((t*.8)%1))*.5;
+  c.beginPath();c.arc(cx,cy+80,ripR,0,Math.PI*2);
+  c.strokeStyle=`rgba(0,150,220,${ripA})`;c.lineWidth=1.5;c.stroke();
+ }else if(type==='spark'){
+  for(let i=0;i<8;i++){
+   const a=(t*3+i*Math.PI*.25);const r=30+20*((t*.5+i*.125)%1);
+   const x=w/2+r*Math.cos(a),y=h/2+r*Math.sin(a)*.7;
+   c.beginPath();c.arc(x,y,2+2*Math.sin(t*4+i),0,Math.PI*2);
+   c.fillStyle=`rgba(255,${180+i*8},0,${.7-((t*.5+i*.125)%1)*.6})`;c.fill();
+  }
+ }else if(type==='bloom'){
+  const cx=w/2,cy=h/2;const petals=8;
+  for(let i=0;i<petals;i++){
+   const a=(i/petals)*Math.PI*2+t*.4;
+   const r=35+8*Math.sin(t*2);
+   c.beginPath();c.ellipse(cx+r*Math.cos(a),cy+r*Math.sin(a)*.7,12,18,a,0,Math.PI*2);
+   c.fillStyle=`rgba(200,60,${100+i*10},${.25+.1*Math.sin(t+i)})`;c.fill();
+  }
+  const g=c.createRadialGradient(cx,cy,0,cx,cy,20);
+  g.addColorStop(0,'rgba(255,200,80,.6)');g.addColorStop(1,'transparent');
+  c.beginPath();c.arc(cx,cy,20,0,Math.PI*2);c.fillStyle=g;c.fill();
+ }else if(type==='orbit'){
+  const cx=w/2,cy=h/2;
+  for(let i=0;i<3;i++){
+   const r=25+i*25,speed=1+i*.6;
+   c.beginPath();c.ellipse(cx,cy,r,r*.4,0,0,Math.PI*2);
+   c.strokeStyle=`rgba(100,120,200,.12)`;c.lineWidth=1;c.stroke();
+   const a=t*speed+i*2.1;
+   const px=cx+r*Math.cos(a),py=cy+r*.4*Math.sin(a);
+   c.beginPath();c.arc(px,py,4-i,0,Math.PI*2);
+   c.fillStyle=`rgba(140,160,220,${.7-i*.15})`;c.fill();
+  }
+ }else if(type==='candle'){
+  const fx=w/2,fy=h*.35+5*Math.sin(t*3);
+  const g=c.createRadialGradient(fx,fy,0,fx,fy,45);
+  g.addColorStop(0,'rgba(255,200,60,.8)');g.addColorStop(.5,'rgba(255,120,20,.3)');g.addColorStop(1,'transparent');
+  c.beginPath();c.arc(fx,fy,45,0,Math.PI*2);c.fillStyle=g;c.fill();
+  c.beginPath();c.moveTo(fx,fy);c.quadraticCurveTo(fx+8*Math.sin(t*2),fy-20,fx,fy-30);
+  c.quadraticCurveTo(fx-8*Math.sin(t*2),fy-20,fx,fy);
+  c.fillStyle='rgba(255,240,100,.9)';c.fill();
+ }else if(type==='stars'){
+  for(let i=0;i<25;i++){
+   const a=i*.618*Math.PI*2,r=20+i*6;
+   const x=w/2+r*Math.cos(a+t*.3),y=h/2+r*.5*Math.sin(a+t*.3);
+   const s=1+1.5*Math.abs(Math.sin(t*2+i));
+   c.beginPath();c.arc(x,y,s,0,Math.PI*2);
+   c.fillStyle=`rgba(200,180,255,${.4+.3*Math.sin(t*1.5+i)})`;c.fill();
+  }
+ }else if(type==='balance'){
+  const cx=w/2,cy=h/2;
+  const tilt=20*Math.sin(t*.8);
+  c.strokeStyle='rgba(180,160,80,.5)';c.lineWidth=2;
+  c.beginPath();c.moveTo(cx-80,cy+tilt);c.lineTo(cx,cy);c.lineTo(cx+80,cy-tilt);c.stroke();
+  c.beginPath();c.arc(cx,cy,5,0,Math.PI*2);c.fillStyle='rgba(180,160,80,.6)';c.fill();
+  c.beginPath();c.arc(cx-80,cy+tilt,12,0,Math.PI*2);c.fillStyle=`rgba(180,160,80,.3)`;c.fill();
+  c.beginPath();c.arc(cx+80,cy-tilt,12,0,Math.PI*2);c.fillStyle=`rgba(180,160,80,.3)`;c.fill();
+ }else if(type==='petals'){
+  for(let i=0;i<12;i++){
+   const a=(i/12)*Math.PI*2+t*.5;const r=45+10*Math.sin(t*1.5+i);
+   const x=w/2+r*Math.cos(a),y=h/2+r*.6*Math.sin(a);
+   c.beginPath();c.ellipse(x,y,6,10,a,0,Math.PI*2);
+   c.fillStyle=`rgba(220,100,140,${.2+.1*Math.sin(t+i)})`;c.fill();
+  }
+ }
+}
+
+// ─── BACKGROUND ─────────────────────────────────────────────────────────────
+(function bgLoop(){
+ const bg=document.getElementById('bgCanvas');
+ bg.width=window.innerWidth;bg.height=window.innerHeight;
+ const c=bg.getContext('2d');let t=0;
+ function draw(){
+  bg.width=window.innerWidth;bg.height=window.innerHeight;
+  const w=bg.width,h=bg.height;c.clearRect(0,0,w,h);
+  // ambient particles
+  for(let i=0;i<30;i++){
+   const x=((i*137.5+t*8)%w),y=((i*71+t*4)%h);
+   const r=1+Math.sin(t*.5+i)*.8;
+   c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+   c.fillStyle=`rgba(192,57,43,${.04+.02*Math.sin(t+i)})`;c.fill();
+  }
+  t+=.008;requestAnimationFrame(draw);
+ }
+ draw();
+})();
+
+// ─── INFINITY INTRO ──────────────────────────────────────────────────────────
+let introAnim;
+function startIntroInfinity(){
+ const cv=document.getElementById('introInfinity');
+ if(!cv)return;
+ let t=0;
+ function loop(){
+  cv.width=280;cv.height=140;
+  drawInfinity(cv,t,'rgb(192,57,43)',true);
+  t=(t+.004)%1;raf.intro=requestAnimationFrame(loop);
+ }loop();
+}
+startIntroInfinity();
+
+// ─── QUIZ ────────────────────────────────────────────────────────────────────
+let qAnimT=0,qAnimId;
+function startQAnim(type,col){
+ cancelAnimationFrame(qAnimId);
+ const cv=document.getElementById('qCanvas');
+ function loop(){
+  cv.width=420;cv.height=200;
+  drawVisualCanvas(cv,type,col,qAnimT);
+  qAnimT+=.025;qAnimId=requestAnimationFrame(loop);
+ }loop();
+}
+
+function showQ(){
+ sel=null;
+ const q=Qs[cur];
+ const pct=(cur/Qs.length)*100;
+ document.getElementById('pgFill').style.width=pct+'%';
+ document.getElementById('pgText').textContent=(cur+1)+'/'+Qs.length;
+ document.getElementById('qNum').textContent='Pergunta '+(cur+1)+' de '+Qs.length;
+ document.getElementById('qText').textContent=q.txt;
+ document.getElementById('qWisdom').textContent=q.wis;
+ document.getElementById('changeHint').classList.remove('vis');
+ const btn=document.getElementById('btnNext');
+ btn.classList.remove('vis');
+ const opts=document.getElementById('opts');
+ opts.innerHTML='';
+ q.opts.forEach((o,i)=>{
+  const b=document.createElement('button');
+  b.className='opt';b.textContent=o.t;
+  b.onclick=()=>selectOpt(i);opts.appendChild(b);
+ });
+ qAnimT=0;startQAnim(q.anim,q.col);
+}
+
+function selectOpt(i){
+ const btns=document.querySelectorAll('.opt');
+ const alreadySelected=btns[i].classList.contains('selected');
+ btns.forEach(b=>{b.classList.remove('selected')});
+ if(alreadySelected){
+  sel=null;document.getElementById('btnNext').classList.remove('vis');
+  document.getElementById('changeHint').classList.remove('vis');return;
+ }
+ btns[i].classList.add('selected');sel=i;
+ document.getElementById('btnNext').classList.add('vis');
+ document.getElementById('changeHint').classList.add('vis');
+}
+
+function next(){
+ if(sel===null)return;
+ const w=Qs[cur].opts[sel].w;
+ Object.keys(w).forEach(k=>scores[k]+=w[k]);
+ cur++;
+ if(cur>=Qs.length){showTransition();return;}
+ showQ();
+}
+
+function showTransition(){
+ const el=document.getElementById('transition');
+ const texts=["Processando sua jornada...","Escutando o que você não disse...","Encontrando a sua ferida..."];
+ const tv=document.getElementById('transText');
+ el.classList.add('show');
+ let ti=0;
+ const cv=document.getElementById('transCanvas');
+ let tt=0,aid;
+ function aLoop(){cv.width=320;cv.height=160;drawInfinity(cv,tt,'rgb(192,57,43)',true);tt=(tt+.006)%1;aid=requestAnimationFrame(aLoop);}
+ aLoop();
+ const iv=setInterval(()=>{ti++;if(ti<texts.length)tv.textContent=texts[ti];},900);
+ tv.textContent=texts[0];
+ setTimeout(()=>{clearInterval(iv);cancelAnimationFrame(aid);el.classList.remove('show');showResult();},2800);
+}
+
+function startQuiz(){
+ cancelAnimationFrame(raf.intro);
+ document.getElementById('intro').classList.remove('active');
+ document.getElementById('quiz').classList.add('active');
+ cur=0;scores={R:0,A:0,H:0,T:0,I:0};sel=null;
+ showQ();
+}
+
+// ─── RESULT ──────────────────────────────────────────────────────────────────
+function showResult(){
+ document.getElementById('quiz').classList.remove('active');
+ document.getElementById('result').classList.add('active');
+ cancelAnimationFrame(qAnimId);
+ const top=Object.keys(scores).reduce((a,b)=>scores[a]>scores[b]?a:b);
+ const w=wounds[top];
+ const poem=w.poem.replace(/\n/g,'<br>');
+ const pq=poetic[Math.floor(Math.random()*poetic.length)];
+ document.getElementById('resCard').innerHTML=`
+  <div class="res-icon-wrap"><canvas id="resInfCanvas" width="200" height="100"></canvas></div>
+  <div class="res-label">Sua ferida predominante</div>
+  <div class="res-title">${w.title}</div>
+  <div class="res-sub">${w.sub}</div>
+  <div class="res-div"></div>
+  <div class="res-desc">${w.desc}</div>
+  <div class="res-poem">${poem}</div>
+  <div class="res-signs">
+   <h4>Como isso pode aparecer na sua vida</h4>
+   ${w.signs.map(s=>`<div class="sign-row"><div class="sign-dot"></div><span>${s}</span></div>`).join('')}
+  </div>
+  <div class="modus">
+   <h4>🌱 Modus operandi — como curar essa ferida</h4>
+   ${w.modus.map(m=>`<div class="modus-step"><div class="modus-num">${m.n}</div><div class="modus-text"><strong style="color:var(--muted)">${m.t}:</strong> ${m.d}</div></div>`).join('')}
+  </div>
+  <div class="res-msg">"${pq}"</div>
+  <button class="btn-retry" onclick="restart()">↺ Refazer o quiz</button>
+  <p class="disclaimer">Se o que encontrou aqui te tocou profundamente, considere procurar um psicólogo ou terapeuta. Você merece suporte real. 🌱<br><br>CVV — Centro de Valorização da Vida: <strong>188</strong> (gratuito, 24h)</p>
+ `;
+ let rt=0;const rcv=document.getElementById('resInfCanvas');
+ function rl(){rcv.width=200;rcv.height=100;drawInfinity(rcv,rt,'rgb(192,57,43)',true);rt=(rt+.005)%1;requestAnimationFrame(rl);}
+ rl();
+}
+
+function restart(){
+ cur=0;scores={R:0,A:0,H:0,T:0,I:0};sel=null;
+ document.getElementById('result').classList.remove('active');
+ document.getElementById('intro').classList.add('active');
+ startIntroInfinity();
+}
+</script>
+</body>
+</html>
